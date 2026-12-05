@@ -1,0 +1,83 @@
+<div class="app">
+  <!-- Barra superior: logo y menú del usuario -->
+  <header class="app-header">
+    <div class="app-header-left">
+      <span class="app-logo"><app-rally-icon /></span>
+      <span class="app-name">Gestión de Rally</span>
+    </div>
+
+    <div class="account">
+      <button class="btn btn-subtle user-button" type="button" (click)="menuAbierto.set(!menuAbierto())"
+              [attr.aria-expanded]="menuAbierto()" aria-haspopup="menu">
+        <span class="avatar avatar-32" [style.background]="colorAvatar().fondo"
+              [style.color]="colorAvatar().texto">{{ iniciales() }}</span>
+        <span class="user-button-name">{{ nombre() }}</span>
+      </button>
+
+      @if (menuAbierto()) {
+        <div class="menu" role="menu">
+          <div class="menu-header">{{ usuario()?.email }}</div>
+          <div class="menu-divider"></div>
+          <button class="menu-item" type="button" role="menuitem" (click)="salir()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+              <path d="M10 17l-5-5 5-5M5 12h11" />
+            </svg>
+            Cerrar sesión
+          </button>
+        </div>
+      }
+    </div>
+  </header>
+
+  <div class="app-body">
+    <!-- Menú de la izquierda -->
+    <nav class="app-nav" aria-label="Secciones">
+      <a class="app-nav-link active" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z" />
+        </svg>
+        Inicio
+      </a>
+    </nav>
+
+    <!-- Contenido -->
+    <main class="page">
+      <div class="page-header">
+        <div>
+          <h1>¡Hola, {{ primerNombre() }}!</h1>
+          <p class="muted">Bienvenido a Gestión de Rally.</p>
+        </div>
+      </div>
+
+      <section class="card list">
+        <div class="list-title">
+          <h2>Tu cuenta</h2>
+        </div>
+
+        <div class="list-row">
+          <span class="list-label">Nombre</span>
+          <span class="list-name">
+            <span class="avatar avatar-28" [style.background]="colorAvatar().fondo"
+                  [style.color]="colorAvatar().texto">{{ iniciales() }}</span>
+            {{ nombre() }}
+          </span>
+        </div>
+        <div class="list-row">
+          <span class="list-label">Email</span>
+          <span>{{ usuario()?.email }}</span>
+        </div>
+        <div class="list-row">
+          <span class="list-label">Rol</span>
+          <span><span class="badge">{{ rol() }}</span></span>
+        </div>
+        <div class="list-row">
+          <span class="list-label">Miembro desde</span>
+          <span>{{ usuario()?.creadoEn | date: "d 'de' MMMM 'de' yyyy" }}</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>

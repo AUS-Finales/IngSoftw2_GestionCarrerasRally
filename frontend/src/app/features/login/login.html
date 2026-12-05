@@ -1,0 +1,46 @@
+<div class="desktop">
+  <div class="window">
+    <div class="window-head">
+      <span class="window-icon"><app-rally-icon /></span>
+      <span class="app-name">Gestión de Rally</span>
+    </div>
+    <h1 class="window-title">Iniciar sesión</h1>
+
+    <form class="form" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+      @if (error()) {
+        <div class="message-bar" role="alert">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z" />
+          </svg>
+          {{ error() }}
+        </div>
+      }
+
+      <label class="field">
+        <span class="field-label">Email<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido('email')" type="email"
+               formControlName="email" autocomplete="username" />
+        @if (invalido('email')) {
+          <span class="field-error">
+            {{ form.controls.email.hasError('required') ? 'Ingresá tu email' : 'El email no es válido' }}
+          </span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field-label">Contraseña<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido('password')" type="password"
+               formControlName="password" autocomplete="current-password" />
+        @if (invalido('password')) {
+          <span class="field-error">Ingresá tu contraseña</span>
+        }
+      </label>
+
+      <button class="btn btn-primary" type="submit" [disabled]="cargando()">
+        {{ cargando() ? 'Ingresando...' : 'Ingresar' }}
+      </button>
+
+      <span class="form-footer">¿No tenés cuenta? Pedísela a quien administra la app.</span>
+    </form>
+  </div>
+</div>

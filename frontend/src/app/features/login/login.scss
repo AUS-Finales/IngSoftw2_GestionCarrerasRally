@@ -1,0 +1,68 @@
+.desktop {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+  background: var(--bg-2);
+}
+
+.window {
+  width: 380px;
+  max-width: 100%;
+  padding: 36px 36px 32px;
+  background: #fff;
+  border-radius: 28px;
+}
+
+.window-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.window-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  color: #fff;
+  background: var(--brand-gradient);
+  border-radius: 14px;
+
+  app-rally-icon {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.app-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.window-title {
+  margin-bottom: 24px;
+  font-size: 28px;
+  font-weight: 400;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-footer {
+  font-size: 14px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .window {
+    padding: 28px 24px 24px;
+  }
+}
