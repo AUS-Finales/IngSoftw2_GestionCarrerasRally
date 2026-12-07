@@ -1,7 +1,5 @@
 package com.rally.backend.model;
 
-import com.rally.backend.model.FactorRH;
-import com.rally.backend.model.TipoSanguineo;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -1,6 +1,5 @@
 package com.rally.backend.model;
 
-import com.rally.backend.model.EstadoCarrera;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

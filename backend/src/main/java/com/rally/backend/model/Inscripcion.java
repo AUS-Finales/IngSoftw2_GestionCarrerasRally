@@ -1,6 +1,5 @@
 package com.rally.backend.model;
 
-import com.rally.backend.model.EstadoInscripcion;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
