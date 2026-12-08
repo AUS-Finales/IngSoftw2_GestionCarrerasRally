@@ -1,0 +1,64 @@
+<article class="carnet">
+  <header class="carnet-head">
+    <span class="logo"><app-rally-icon /></span>
+    <div class="titulos">
+      <span class="campeonato">{{ carrera().campeonato }}</span>
+      <span class="carrera">{{ carrera().nombre }}</span>
+      <span class="lugar">
+        {{ carrera().localidad }}, {{ carrera().provincia }} ·
+        {{ carrera().fechaInicio | date: 'd/M' }} al {{ carrera().fechaFin | date: 'd/M/yyyy' }}
+      </span>
+    </div>
+    <div class="numero">
+      <span class="numero-label">N°</span>
+      <span class="numero-valor">{{ inscripcion().numeroCompetidor }}</span>
+    </div>
+  </header>
+
+  <div class="carnet-body">
+    <div class="datos">
+      <div class="dato">
+        <span class="etiqueta">Piloto</span>
+        <span>{{ nombreCompleto(inscripcion().tripulacion.piloto) }}</span>
+        <span class="sub">DNI {{ inscripcion().tripulacion.piloto.dni }} · Grupo {{ grupoSanguineo(inscripcion().tripulacion.piloto) }}</span>
+      </div>
+      <div class="dato">
+        <span class="etiqueta">Navegante</span>
+        <span>{{ nombreCompleto(inscripcion().tripulacion.navegante) }}</span>
+        <span class="sub">DNI {{ inscripcion().tripulacion.navegante.dni }} · Grupo {{ grupoSanguineo(inscripcion().tripulacion.navegante) }}</span>
+      </div>
+      <div class="dato">
+        <span class="etiqueta">Vehículo</span>
+        <span>{{ inscripcion().vehiculo.marca }} {{ inscripcion().vehiculo.modelo }}</span>
+        <span class="sub">Patente {{ patente() }}@if (categoria()) { · Categoría {{ categoria() }} }</span>
+      </div>
+    </div>
+
+    <div class="qr">
+      @if (qr(); as imagen) {
+        <img [src]="imagen" alt="Código QR de identificación de la tripulación" />
+      } @else {
+        <span class="sin-qr">Carnet básico sin QR</span>
+      }
+    </div>
+  </div>
+
+  <table class="controles">
+    <thead>
+      <tr>
+        <th>Punto de control</th>
+        <th>Hora</th>
+        <th>Firma del oficial deportivo</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of puntos; track p) {
+        <tr>
+          <td>PC {{ p }}</td>
+          <td></td>
+          <td></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</article>

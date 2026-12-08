@@ -28,10 +28,14 @@ public class JwtUtil {
         this.expiration = expiration;
     }
 
-    public String generarToken(String email, Rol rol) {
+    /**
+     * El "subject" del token es el id del usuario: sirve para todos, porque los
+     * administradores entran por email pero las tripulaciones por DNI (y no tienen email).
+     */
+    public String generarToken(Long usuarioId, Rol rol) {
         Date ahora = new Date();
         return Jwts.builder()
-                .subject(email)
+                .subject(String.valueOf(usuarioId))
                 .claim("rol", rol.name())
                 .issuedAt(ahora)
                 .expiration(new Date(ahora.getTime() + expiration))

@@ -1,14 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
 import { RallyIcon } from '../../shared/rally-icon';
 
+/** Saca puntos y espacios: "30.123.456" queda "30123456". */
+function limpiarDni(valor: string): string {
+  return valor.replace(/[.\s]/g, '');
+}
+
+/** El DNI tiene que tener 7 u 8 números (se aceptan puntos). */
+function dniValido(control: AbstractControl<string>): ValidationErrors | null {
+  const dni = limpiarDni(control.value ?? '');
+  return dni === '' || /^\d{7,8}$/.test(dni) ? null : { dni: true };
+}
+
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RallyIcon],
+  imports: [ReactiveFormsModule, RouterLink, RallyIcon],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -20,11 +31,11 @@ export class Login {
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    email: ['', [Validators.required, Validators.email]],
+    dni: ['', [Validators.required, dniValido]],
     password: ['', Validators.required],
   });
 
-  protected invalido(campo: 'email' | 'password'): boolean {
+  protected invalido(campo: 'dni' | 'password'): boolean {
     const control = this.form.controls[campo];
     return control.invalid && control.touched;
   }
@@ -38,15 +49,18 @@ export class Login {
     this.cargando.set(true);
     this.error.set(null);
 
-    this.authService.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/']),
-      error: (err: HttpErrorResponse) => {
+    const { dni, password } = this.form.getRawValue();
+    this.authService.login({ usuario: limpiarDni(dni), password }).subscribe({
+      next: () => this.router.navigate(['/admin']),
+      error: (err: HttpErrorResponse | Error) => {
         this.cargando.set(false);
-        this.error.set(
-          err.status === 401 || err.status === 400
-            ? (err.error?.error ?? 'Email o contraseña incorrectos')
-            : 'No se pudo iniciar sesión. Intentá de nuevo en unos segundos.',
-        );
+        if (!(err instanceof HttpErrorResponse)) {
+          this.error.set(err.message);
+        } else if (err.status === 401 || err.status === 400) {
+          this.error.set(err.error?.error ?? 'DNI o contraseña incorrectos');
+        } else {
+          this.error.set('No se pudo iniciar sesión. Intentá de nuevo en unos segundos.');
+        }
       },
     });
   }

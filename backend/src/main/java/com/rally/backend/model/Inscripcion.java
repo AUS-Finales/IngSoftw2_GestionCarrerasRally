@@ -69,9 +69,13 @@ public class Inscripcion {
     @Builder.Default
     private Boolean carnetQrGenerado = false;
 
+    /**
+     * Usuario con el que la tripulación entra a la app (el del piloto, por DNI).
+     * Es ManyToOne porque el mismo piloto reutiliza su usuario en cada carrera que corre.
+     */
     @NotNull
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "usuario_app_id", nullable = false, unique = true)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "usuario_app_id", nullable = false)
     private Usuario usuarioApp;
 
     @CreationTimestamp

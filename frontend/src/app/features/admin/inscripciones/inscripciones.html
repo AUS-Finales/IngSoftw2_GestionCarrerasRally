@@ -1,0 +1,172 @@
+<div class="page-header">
+  <div>
+    <h1>Inscripciones</h1>
+    <p class="muted">Tripulaciones inscriptas por competencia y regularización de pendientes.</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/admin/inscripciones/nueva" [queryParams]="{ carrera: carreraId() }">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+         aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    Nueva inscripción
+  </a>
+</div>
+
+<!-- Filtros -->
+<section class="filtros">
+  <label class="field">
+    <span class="field-label">Competencia</span>
+    <select class="input" (change)="elegirCarrera($any($event.target).value)">
+      @if (carreras() === null) {
+        <option value="">Cargando…</option>
+      }
+      @for (c of carreras() ?? []; track c.id) {
+        <option [value]="c.id" [selected]="c.id === carreraId()">
+          {{ c.nombre }} · {{ c.campeonato }}{{ c.estado === 'INACTIVO' ? ' (Inactiva)' : '' }}
+        </option>
+      }
+    </select>
+  </label>
+  <label class="field">
+    <span class="field-label">Estado</span>
+    <select class="input" (change)="elegirEstado($any($event.target).value)">
+      <option value="" [selected]="filtroEstado() === ''">Todos</option>
+      <option value="PENDIENTES" [selected]="filtroEstado() === 'PENDIENTES'">Todas las pendientes</option>
+      @for (e of estados; track e) {
+        <option [value]="e" [selected]="filtroEstado() === e">{{ etiquetaEstado[e] }}</option>
+      }
+    </select>
+  </label>
+</section>
+
+@if (inscripciones()) {
+  <div class="resumen">
+    <span><strong>{{ resumen().inscriptas }}</strong> inscriptas</span>
+    <span><strong>{{ resumen().pendientes }}</strong> pendientes</span>
+    <span><strong>{{ resumen().anuladas }}</strong> anuladas</span>
+  </div>
+}
+
+@if (exito()) {
+  <div class="message-bar success" role="status">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.5 14.5-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z" />
+    </svg>
+    {{ exito() }}
+  </div>
+}
+@if (error()) {
+  <div class="message-bar" role="alert">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z" />
+    </svg>
+    {{ error() }}
+  </div>
+}
+
+<section class="card tabla-card">
+  @if (carreraId() !== null && inscripciones() === null) {
+    <p class="vacio">Cargando inscripciones…</p>
+  } @else if (visibles().length === 0) {
+    <p class="vacio">
+      @if ((inscripciones() ?? []).length === 0) {
+        Todavía no hay tripulaciones inscriptas en esta competencia.
+      } @else {
+        No hay inscripciones con ese estado.
+      }
+    </p>
+  } @else {
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th class="num">N°</th>
+          <th>Tripulación</th>
+          <th>Vehículo</th>
+          <th>Categoría</th>
+          <th>Pago</th>
+          <th>Estado</th>
+          <th class="col-acciones">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (i of visibles(); track i.id) {
+          <tr [class.anulada]="i.estado === 'ANULADA'">
+            <td class="num"><span class="dorsal">{{ i.numeroCompetidor }}</span></td>
+            <td>
+              <div>{{ nombreCompleto(i.tripulacion.piloto) }}</div>
+              <div class="sub">{{ nombreCompleto(i.tripulacion.navegante) }}</div>
+            </td>
+            <td>
+              <div>{{ i.vehiculo.marca }} {{ i.vehiculo.modelo }}</div>
+              <div class="sub">{{ formatearPatente(i.vehiculo.patente) }}</div>
+            </td>
+            <td>{{ categoria(i.categoriaId) }}</td>
+            <td>{{ i.importePago > 0 ? (i.importePago | currency: 'ARS' : 'symbol-narrow') : '—' }}</td>
+            <td><span class="estado-chip" [class]="i.estado">{{ etiquetaEstado[i.estado] }}</span></td>
+            <td class="col-acciones">
+              <div class="botones">
+                @if (i.estado !== 'ANULADA') {
+                  @if (!i.fichaTecnicaPresentada) {
+                    <button class="btn-mini" type="button" [disabled]="procesando() === i.id" (click)="registrarFicha(i)">
+                      Registrar ficha técnica
+                    </button>
+                  }
+                  @if (!(i.importePago > 0)) {
+                    <button class="btn-mini" type="button" [disabled]="procesando() === i.id" (click)="pedirPago(i)">
+                      Registrar pago
+                    </button>
+                  }
+                  @if (!i.carnetQrGenerado) {
+                    <button class="btn-mini" type="button" [disabled]="procesando() === i.id" (click)="reintentarCarnet(i)">
+                      Reintentar carnet con QR
+                    </button>
+                  }
+                  <a class="btn-mini" [routerLink]="['/admin/inscripciones', i.id, 'carnet']">Carnet</a>
+                  <button class="btn-mini peligro" type="button" [disabled]="procesando() === i.id" (click)="pedirAnulacion(i)">
+                    Anular
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<!-- Carteles -->
+@if (dialogo(); as d) {
+  <div class="overlay" (click)="cerrarDialogo()">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogo-titulo"
+         (click)="$event.stopPropagation()">
+      @if (d.tipo === 'pago') {
+        <h2 id="dialogo-titulo">Registrar pago</h2>
+        <p>Inscripción N° {{ d.inscripcion.numeroCompetidor }} · {{ nombreCompleto(d.inscripcion.tripulacion.piloto) }}</p>
+        <label class="field">
+          <span class="field-label">Importe abonado<span class="req">*</span></span>
+          <input class="input" type="number" min="0.01" step="0.01" [formControl]="importe"
+                 [class.is-invalid]="importe.invalid && importe.touched" (keydown.enter)="confirmarDialogo()" />
+          @if (importe.invalid && importe.touched) {
+            <span class="field-error">Ingresá un importe mayor a 0</span>
+          }
+        </label>
+        <div class="acciones">
+          <button class="btn btn-subtle" type="button" (click)="cerrarDialogo()">Cancelar</button>
+          <button class="btn btn-primary" type="button" (click)="confirmarDialogo()">Registrar pago</button>
+        </div>
+      } @else {
+        <h2 id="dialogo-titulo">Anular inscripción</h2>
+        <p>
+          ¿Confirma la anulación de la inscripción N° {{ d.inscripcion.numeroCompetidor }}
+          ({{ nombreCompleto(d.inscripcion.tripulacion.piloto) }})?
+          @if (d.inscripcion.importePago > 0) {
+            Después vas a tener que gestionar la devolución del importe abonado.
+          }
+        </p>
+        <div class="acciones">
+          <button class="btn btn-subtle" type="button" (click)="cerrarDialogo()">Cancelar</button>
+          <button class="btn btn-danger" type="button" (click)="confirmarDialogo()">Anular</button>
+        </div>
+      }
+    </div>
+  </div>
+}

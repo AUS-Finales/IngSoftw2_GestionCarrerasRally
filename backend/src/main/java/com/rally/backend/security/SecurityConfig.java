@@ -39,8 +39,31 @@ public class SecurityConfig {
                 .accessDeniedHandler((req, res, e) ->
                         escribirError(res, HttpServletResponse.SC_FORBIDDEN, "No tenés permiso para hacer esto")))
             .authorizeHttpRequests(auth -> auth
+                // Login
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers("/error").permitAll()
+
+                // Portal público: cualquiera puede consultar sin loguearse.
+                // Las carreras para el público salen de /api/publico/carreras (sin datos internos).
+                .requestMatchers(HttpMethod.GET,
+                        "/api/publico/**",
+                        "/api/categorias/**").permitAll()
+
+                // La tripulación se preinscribe sola desde el portal;
+                // buscar y listar preinscripciones es tarea del administrador
+                .requestMatchers(HttpMethod.POST, "/api/preinscripciones").permitAll()
+                .requestMatchers("/api/preinscripciones/**").hasRole("ADMIN")
+
+                // Gestión: solo el administrador
+                .requestMatchers("/api/inscripciones/**").hasRole("ADMIN")
+                // UC2 - Gestionar las Carreras (y sus desplegables)
+                .requestMatchers(
+                        "/api/carreras/**",
+                        "/api/campeonatos/**",
+                        "/api/localidades/**",
+                        "/api/categorias/**").hasRole("ADMIN")
+
+                // Todo lo demás (por ejemplo /api/auth/me): cualquier usuario logueado
                 .anyRequest().authenticated())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

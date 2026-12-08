@@ -9,6 +9,7 @@ import java.util.Optional;
 
 public interface InscripcionRepository extends JpaRepository<Inscripcion, Long> {
     List<Inscripcion> findByCarreraId(Long carreraId);
+    boolean existsByCarreraIdAndEstadoNot(Long carreraId, EstadoInscripcion estado);
     List<Inscripcion> findByCarreraIdAndEstado(Long carreraId, EstadoInscripcion estado);
     boolean existsByCarreraIdAndNumeroCompetidor(Long carreraId, Integer numeroCompetidor);
     boolean existsByCarreraIdAndTripulacionId(Long carreraId, Long tripulacionId);

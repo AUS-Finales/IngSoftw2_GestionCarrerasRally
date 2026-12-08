@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 
 import { LoginRequest, LoginResponse, Usuario } from '../models/auth.model';
 
@@ -18,9 +18,17 @@ export class AuthService {
 
   readonly usuario = this.usuarioActual.asReadonly();
   readonly estaLogueado = computed(() => this.usuarioActual() !== null);
+  readonly esAdmin = computed(() => this.usuarioActual()?.rol === 'ADMIN');
 
   login(credenciales: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/auth/login', credenciales).pipe(
+      // La web es solo para administradores: las tripulaciones entran por la app móvil.
+      map((respuesta) => {
+        if (respuesta.usuario.rol !== 'ADMIN') {
+          throw new Error('Esta página es solo para administradores. La tripulación ingresa desde la app.');
+        }
+        return respuesta;
+      }),
       tap(({ token, usuario }) => {
         localStorage.setItem(TOKEN_KEY, token);
         localStorage.setItem(USUARIO_KEY, JSON.stringify(usuario));
@@ -31,7 +39,7 @@ export class AuthService {
 
   logout(): void {
     this.borrarSesion();
-    this.router.navigate(['/login']);
+    this.router.navigate(['/']);
   }
 
   /** El token, o null si no hay sesión o ya venció. */

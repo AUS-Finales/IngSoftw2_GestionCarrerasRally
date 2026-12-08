@@ -37,11 +37,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             Claims claims = jwtUtil.leer(header.substring(PREFIJO.length()));
 
             if (claims != null) {
-                String email = claims.getSubject();
+                // El subject es el id del usuario: en los controllers, Principal.getName() lo devuelve.
+                String usuarioId = claims.getSubject();
                 String rol = claims.get("rol", String.class);
 
                 var auth = new UsernamePasswordAuthenticationToken(
-                        email, null, List.of(new SimpleGrantedAuthority("ROLE_" + rol)));
+                        usuarioId, null, List.of(new SimpleGrantedAuthority("ROLE_" + rol)));
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
         }

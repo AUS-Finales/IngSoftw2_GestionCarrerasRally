@@ -1,0 +1,51 @@
+<div class="pagina">
+  <header class="topbar">
+    <a class="brand" routerLink="/">
+      <span class="brand-logo"><app-rally-icon /></span>
+      <span class="brand-name">Gestión de Rally</span>
+    </a>
+    <a class="btn btn-subtle" routerLink="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z" />
+      </svg>
+      Volver al portal
+    </a>
+  </header>
+
+  <main class="contenido">
+    @if (listo(); as p) {
+      <section class="card hoja listo">
+        <span class="tilde" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+               stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        </span>
+        <h1>¡Preinscripción registrada!</h1>
+        <p class="muted">
+          {{ nombreCompleto(p.tripulacion.piloto) }} y {{ nombreCompleto(p.tripulacion.navegante) }} ·
+          {{ p.vehiculo.marca }} {{ p.vehiculo.modelo }} ({{ formatearPatente(p.vehiculo.patente) }})
+          @if (carrera(); as c) {
+            <br />{{ c.nombre }}, {{ c.localidad }}
+          }
+        </p>
+        <div class="aviso">
+          Para completar la inscripción, presentate en la mesa de inscripción con la documentación de la tripulación,
+          el importe correspondiente y la ficha de verificación técnica firmada por los inspectores técnicos.
+        </div>
+        <div class="acciones">
+          <button class="btn btn-subtle" type="button" (click)="otra()">Cargar otra preinscripción</button>
+          <a class="btn btn-primary" routerLink="/">Volver al portal</a>
+        </div>
+      </section>
+    } @else {
+      <section class="card hoja">
+        <h1>Preinscripción online</h1>
+        <p class="muted intro">
+          Completá los datos de la tripulación y del vehículo. Después presentate en la mesa de inscripción para
+          formalizarla.
+        </p>
+        <app-preinscripcion-form (registrada)="listo.set($event)" />
+      </section>
+    }
+  </main>
+</div>

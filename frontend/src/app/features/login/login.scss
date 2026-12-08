@@ -66,3 +66,21 @@
     padding: 28px 24px 24px;
   }
 }
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  text-decoration: none;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    color: var(--brand-text);
+    text-decoration: underline;
+  }
+}

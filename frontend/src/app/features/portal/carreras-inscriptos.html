@@ -1,0 +1,84 @@
+<!-- Calendario -->
+<section class="section">
+  <h2 class="section-title">Carreras</h2>
+
+  @if (cargandoCarreras()) {
+    <div class="grid">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="race skeleton"></div>
+      }
+    </div>
+  } @else if (errorCarreras()) {
+    <div class="message-bar" role="alert">No se pudieron cargar las carreras. Probá recargar la página.</div>
+  } @else if (carreras().length === 0) {
+    <p class="empty card">Todavía no hay carreras publicadas.</p>
+  } @else {
+    <div class="grid">
+      @for (c of carreras(); track c.id) {
+        <button type="button" class="race" [class.selected]="c.id === seleccionadaId()"
+                [attr.aria-pressed]="c.id === seleccionadaId()" (click)="seleccionar(c)">
+          <span class="race-date">
+            <span class="race-day">{{ c.fechaInicio | date: 'd' }}</span>
+            <span class="race-month">{{ c.fechaInicio | date: 'MMM' }}</span>
+          </span>
+          <span class="race-info">
+            <span class="race-name">{{ c.nombre }}</span>
+            <span class="race-meta">{{ c.localidad }}, {{ c.provincia }}</span>
+            <span class="race-meta">
+              {{ c.fechaInicio | date: 'd/M' }} al {{ c.fechaFin | date: 'd/M/yyyy' }}
+            </span>
+            <span class="race-foot">
+              <span class="chip" [class]="etapa(c)">{{ etiqueta(c) }}</span>
+              <span class="race-champ">{{ c.campeonato }}</span>
+            </span>
+          </span>
+        </button>
+      }
+    </div>
+  }
+</section>
+
+<!-- Inscriptos de la carrera elegida -->
+@if (seleccionada(); as carrera) {
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Inscriptos</h2>
+        <p class="muted">{{ carrera.nombre }} · {{ carrera.localidad }}</p>
+      </div>
+    </div>
+
+    <div class="card table-card">
+      @if (cargandoInscriptos()) {
+        <p class="empty">Cargando inscriptos…</p>
+      } @else if (errorInscriptos()) {
+        <p class="empty">No se pudieron cargar los inscriptos.</p>
+      } @else if (inscriptos().length === 0) {
+        <p class="empty">Todavía no hay tripulaciones inscriptas en esta carrera.</p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="num">N°</th>
+              <th>Categoría</th>
+              <th>Piloto</th>
+              <th>Navegante</th>
+              <th>Vehículo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of inscriptos(); track i.numeroCompetidor) {
+              <tr>
+                <td class="num"><span class="dorsal">{{ i.numeroCompetidor }}</span></td>
+                <td><span class="chip">{{ i.categoria }}</span></td>
+                <td data-label="Piloto">{{ i.piloto }}</td>
+                <td data-label="Navegante">{{ i.navegante }}</td>
+                <td data-label="Vehículo">{{ i.vehiculo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </section>
+}

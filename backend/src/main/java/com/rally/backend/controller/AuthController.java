@@ -25,15 +25,15 @@ public class AuthController {
         this.usuarioService = usuarioService;
     }
 
-    /** Público: recibe email y contraseña y devuelve el token. */
+    /** Público: recibe email o DNI y contraseña, y devuelve el token. */
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return usuarioService.login(request);
     }
 
-    /** Datos del usuario logueado (el que viene en el token). */
+    /** Datos del usuario logueado. Principal.getName() es el id que viene en el token. */
     @GetMapping("/me")
     public UsuarioResponse me(Principal principal) {
-        return usuarioService.perfil(principal.getName());
+        return usuarioService.perfil(Long.valueOf(principal.getName()));
     }
 }

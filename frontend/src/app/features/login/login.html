@@ -17,12 +17,12 @@
       }
 
       <label class="field">
-        <span class="field-label">Email<span class="req">*</span></span>
-        <input class="input" [class.is-invalid]="invalido('email')" type="email"
-               formControlName="email" autocomplete="username" />
-        @if (invalido('email')) {
+        <span class="field-label">DNI<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido('dni')" type="text" inputmode="numeric"
+               formControlName="dni" autocomplete="username" placeholder="Ej: 30123456" />
+        @if (invalido('dni')) {
           <span class="field-error">
-            {{ form.controls.email.hasError('required') ? 'Ingresá tu email' : 'El email no es válido' }}
+            {{ form.controls.dni.hasError('required') ? 'Ingresá tu DNI' : 'El DNI tiene que tener 7 u 8 números' }}
           </span>
         }
       </label>
@@ -40,7 +40,13 @@
         {{ cargando() ? 'Ingresando...' : 'Ingresar' }}
       </button>
 
-      <span class="form-footer">¿No tenés cuenta? Pedísela a quien administra la app.</span>
+      <a class="form-footer back-link" routerLink="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z" />
+        </svg>
+        Volver al portal
+      </a>
     </form>
   </div>
 </div>

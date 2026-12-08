@@ -1,0 +1,155 @@
+<form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+  @if (error()) {
+    <div class="message-bar" role="alert">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z" />
+      </svg>
+      {{ error() }}
+    </div>
+  }
+
+  <!-- Competencia y categoría -->
+  <fieldset class="bloque">
+    <legend>Competencia</legend>
+    <div class="grid-2">
+      @if (carreraFija() === null) {
+        <label class="field">
+          <span class="field-label">Carrera<span class="req">*</span></span>
+          <select class="input" [class.is-invalid]="invalido(form.controls.carreraId)" formControlName="carreraId">
+            <option [ngValue]="null" disabled>Seleccioná la carrera</option>
+            @for (c of carreras(); track c.id) {
+              <option [ngValue]="c.id">{{ c.nombre }} · {{ c.campeonato }}</option>
+            }
+          </select>
+          @if (invalido(form.controls.carreraId)) {
+            <span class="field-error">Elegí la carrera</span>
+          }
+        </label>
+      }
+      <label class="field">
+        <span class="field-label">Categoría<span class="req">*</span></span>
+        <select class="input" [class.is-invalid]="invalido(form.controls.categoriaId)" formControlName="categoriaId">
+          <option [ngValue]="null" disabled>Seleccioná la categoría</option>
+          @for (c of categorias(); track c.id) {
+            <option [ngValue]="c.id">{{ c.nombre }}</option>
+          }
+        </select>
+        @if (invalido(form.controls.categoriaId)) {
+          <span class="field-error">Elegí la categoría</span>
+        }
+      </label>
+    </div>
+  </fieldset>
+
+  <!-- Vehículo -->
+  <fieldset class="bloque" formGroupName="vehiculo">
+    <legend>Vehículo</legend>
+    <div class="grid-3">
+      <label class="field">
+        <span class="field-label">Patente<span class="req">*</span></span>
+        <input class="input mayus" [class.is-invalid]="invalido(form.controls.vehiculo.controls.patente)"
+               formControlName="patente" maxlength="10" placeholder="AA 123 BB o AAA 123" (input)="aMayusculas($event)" />
+        @if (invalido(form.controls.vehiculo.controls.patente)) {
+          <span class="field-error">Ingresá una patente válida (AA 123 BB o AAA 123)</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-label">Marca<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido(form.controls.vehiculo.controls.marca)"
+               formControlName="marca" maxlength="50" />
+        @if (invalido(form.controls.vehiculo.controls.marca)) {
+          <span class="field-error">Ingresá la marca</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-label">Modelo<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido(form.controls.vehiculo.controls.modelo)"
+               formControlName="modelo" maxlength="50" />
+        @if (invalido(form.controls.vehiculo.controls.modelo)) {
+          <span class="field-error">Ingresá el modelo</span>
+        }
+      </label>
+    </div>
+  </fieldset>
+
+  <ng-container *ngTemplateOutlet="persona; context: { $implicit: grupo('piloto'), titulo: 'Piloto' }" />
+  <ng-container *ngTemplateOutlet="persona; context: { $implicit: grupo('navegante'), titulo: 'Navegante' }" />
+  @if (mismaPersona()) {
+    <span class="field-error">El piloto y el navegante tienen que ser personas distintas</span>
+  }
+
+  <div class="acciones">
+    @if (conCancelar()) {
+      <button class="btn btn-subtle" type="button" (click)="cancelar.emit()">Cancelar</button>
+    }
+    <button class="btn btn-primary" type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Enviando…' : textoBoton() }}
+    </button>
+  </div>
+</form>
+
+<!-- Datos de una persona de la tripulación -->
+<ng-template #persona let-grupo let-titulo="titulo">
+  <fieldset class="bloque" [formGroup]="grupo">
+    <legend>{{ titulo }}</legend>
+    <div class="grid-3">
+      <label class="field">
+        <span class="field-label">DNI<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido(grupo.controls.dni)" formControlName="dni"
+               inputmode="numeric" maxlength="10" />
+        @if (invalido(grupo.controls.dni)) {
+          <span class="field-error">El DNI tiene que tener 7 u 8 números</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-label">Nombre<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido(grupo.controls.nombre)" formControlName="nombre"
+               maxlength="100" />
+        @if (invalido(grupo.controls.nombre)) {
+          <span class="field-error">Ingresá el nombre</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-label">Apellido<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido(grupo.controls.apellido)" formControlName="apellido"
+               maxlength="100" />
+        @if (invalido(grupo.controls.apellido)) {
+          <span class="field-error">Ingresá el apellido</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-label">Tipo sanguíneo<span class="req">*</span></span>
+        <select class="input" [class.is-invalid]="invalido(grupo.controls.tipoSanguineo)"
+                formControlName="tipoSanguineo">
+          <option [ngValue]="null" disabled>Seleccioná</option>
+          @for (t of tiposSanguineos; track t) {
+            <option [ngValue]="t">{{ t }}</option>
+          }
+        </select>
+        @if (invalido(grupo.controls.tipoSanguineo)) {
+          <span class="field-error">Elegí el tipo sanguíneo</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-label">Factor RH<span class="req">*</span></span>
+        <select class="input" [class.is-invalid]="invalido(grupo.controls.factorRH)" formControlName="factorRH">
+          <option [ngValue]="null" disabled>Seleccioná</option>
+          @for (f of factores; track f.valor) {
+            <option [ngValue]="f.valor">{{ f.texto }}</option>
+          }
+        </select>
+        @if (invalido(grupo.controls.factorRH)) {
+          <span class="field-error">Elegí el factor RH</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-label">Teléfono<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido(grupo.controls.telefono)" formControlName="telefono"
+               type="tel" maxlength="30" />
+        @if (invalido(grupo.controls.telefono)) {
+          <span class="field-error">Ingresá un teléfono válido</span>
+        }
+      </label>
+    </div>
+  </fieldset>
+</ng-template>

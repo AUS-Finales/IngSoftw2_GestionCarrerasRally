@@ -103,6 +103,15 @@ svg {
   }
 }
 
+.btn-danger {
+  color: #fff;
+  background: var(--danger);
+
+  &:hover:not(:disabled) {
+    background: #8c1d18;
+  }
+}
+
 .btn-subtle {
   color: var(--text-2);
   background: transparent;
@@ -158,6 +167,18 @@ svg {
   }
 }
 
+select.input {
+  padding-right: 36px;
+  cursor: pointer;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23444746'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 10px center / 20px;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
 .field-error {
   font-size: 12px;
   color: var(--danger);
@@ -179,6 +200,144 @@ svg {
     width: 18px;
     height: 18px;
     color: var(--danger);
+  }
+}
+
+/* Mensaje de éxito */
+.message-bar.success {
+  background: #eefaf1;
+  border-color: #b7e4c4;
+
+  svg {
+    color: #1e7b3a;
+  }
+}
+
+/* Aviso informativo (no es error) */
+.aviso {
+  padding: 12px 14px;
+  color: var(--brand-ink);
+  background: var(--brand-softer);
+  border: 1px solid var(--brand-soft);
+  border-radius: 8px;
+  line-height: 1.45;
+
+  &.advertencia {
+    color: #3e2d00;
+    background: #fff8e6;
+    border-color: #f3dc9b;
+  }
+}
+
+/* ---------- Cartel de confirmación ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(31 31 31 / 0.4);
+  animation: aparecer 0.12s ease-out;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 440px;
+  max-width: 100%;
+  padding: 24px;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: var(--shadow-2);
+
+  h2 {
+    font-size: 22px;
+    font-weight: 400;
+  }
+
+  p {
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Estados de inscripción ---------- */
+.estado-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 999px;
+  color: #3e2d00;
+  background: #f9e2b0; /* pendientes */
+
+  &.INSCRIPTA {
+    color: #072711;
+    background: #c4eed0;
+  }
+
+  &.ANULADA {
+    color: var(--danger);
+    background: var(--danger-bg);
+  }
+}
+
+/* ---------- Casilla de verificación ---------- */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  line-height: 1.4;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    accent-color: var(--brand-strong);
+    cursor: pointer;
+  }
+}
+
+/* ---------- Impresión: solo se imprime lo marcado como .imprimible ---------- */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .imprimible,
+  .imprimible * {
+    visibility: visible;
+  }
+
+  .imprimible {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  .no-imprimir {
+    display: none !important;
   }
 }
 

@@ -1,0 +1,277 @@
+<div class="page-header no-imprimir">
+  <a class="volver" routerLink="/admin/inscripciones" [queryParams]="{ carrera: pre()?.carreraId ?? busqueda.controls.carreraId.value }">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+         stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    Inscripciones
+  </a>
+  <h1>Nueva inscripción</h1>
+  <p class="muted">Mesa de inscripción: la tripulación se presenta con su documentación, el importe y la ficha técnica.</p>
+</div>
+
+<!-- Indicador de pasos -->
+<ol class="pasos no-imprimir">
+  <li [class.actual]="paso() === 'buscar' || paso() === 'preinscribir'"
+      [class.hecho]="paso() === 'verificar' || paso() === 'listo'">
+    <span class="paso-num">1</span> Preinscripción
+  </li>
+  <li [class.actual]="paso() === 'verificar'" [class.hecho]="paso() === 'listo'">
+    <span class="paso-num">2</span> Verificación y pago
+  </li>
+  <li [class.actual]="paso() === 'listo'">
+    <span class="paso-num">3</span> Carnet y credenciales
+  </li>
+</ol>
+
+@if (error()) {
+  <div class="message-bar no-imprimir" role="alert">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z" />
+    </svg>
+    {{ error() }}
+  </div>
+}
+
+@switch (paso()) {
+  <!-- ===== Paso 3: buscar la preinscripción por patente ===== -->
+  @case ('buscar') {
+    <form class="card panel" [formGroup]="busqueda" (ngSubmit)="buscar()" novalidate>
+      <h2>Buscar preinscripción</h2>
+      <div class="grid-buscar">
+        <label class="field">
+          <span class="field-label">Competencia<span class="req">*</span></span>
+          <select class="input" [class.is-invalid]="invalido(busqueda.controls.carreraId)" formControlName="carreraId">
+            <option [ngValue]="null" disabled>{{ carreras() === null ? 'Cargando…' : 'Seleccioná la carrera' }}</option>
+            @for (c of carreras() ?? []; track c.id) {
+              <option [ngValue]="c.id">{{ c.nombre }} · {{ c.campeonato }}</option>
+            }
+          </select>
+          @if (invalido(busqueda.controls.carreraId)) {
+            <span class="field-error">Elegí la competencia</span>
+          }
+        </label>
+        <label class="field">
+          <span class="field-label">Patente del vehículo<span class="req">*</span></span>
+          <input class="input mayus" [class.is-invalid]="invalido(busqueda.controls.patente)" formControlName="patente"
+                 maxlength="10" placeholder="AA 123 BB o AAA 123" (input)="aMayusculas($event)" />
+          @if (invalido(busqueda.controls.patente)) {
+            <span class="field-error">Ingresá una patente válida (AA 123 BB o AAA 123)</span>
+          }
+        </label>
+        <button class="btn btn-primary buscar" type="submit" [disabled]="cargando()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+               aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>
+          {{ cargando() ? 'Buscando…' : 'Buscar' }}
+        </button>
+      </div>
+
+      @if (noEncontrada(); as patente) {
+        <!-- 3a.1 -->
+        <div class="aviso advertencia resultado-busqueda" role="status">
+          <span>La patente <strong>{{ patente }}</strong> no se encuentra registrada en la preinscripción de la competencia.</span>
+          <button class="btn btn-primary" type="button" (click)="registrarPreinscripcion()">Registrar preinscripción ahora</button>
+        </div>
+      }
+      @if (yaInscripta(); as i) {
+        <div class="aviso resultado-busqueda" role="status">
+          <span>
+            El vehículo con patente <strong>{{ formatearPatente(i.vehiculo.patente) }}</strong> ya está inscripto en esta
+            competencia con el número <strong>{{ i.numeroCompetidor }}</strong> ({{ etiquetaEstado[i.estado] }}).
+          </span>
+          <a class="btn btn-subtle" [routerLink]="['/admin/inscripciones', i.id, 'carnet']">Ver carnet</a>
+        </div>
+      }
+    </form>
+  }
+
+  <!-- ===== 3a.2: registrar la preinscripción en el momento ===== -->
+  @case ('preinscribir') {
+    <section class="card panel">
+      <h2>Registrar preinscripción</h2>
+      <p class="muted">Cargá los datos de la tripulación y del vehículo tal como figuran en la documentación.</p>
+      <app-preinscripcion-form
+        [carreraFija]="busqueda.controls.carreraId.value"
+        [patenteInicial]="busqueda.controls.patente.value"
+        textoBoton="Registrar y continuar"
+        [conCancelar]="true"
+        (cancelar)="volverABuscar()"
+        (registrada)="preinscripcionRegistrada($event)" />
+    </section>
+  }
+
+  <!-- ===== Pasos 4 a 7: datos, verificación, pago y confirmación ===== -->
+  @case ('verificar') {
+    @if (pre(); as p) {
+      <!-- Paso 4: datos de la preinscripción -->
+      <section class="card panel">
+        <div class="panel-head">
+          <h2>Datos de la preinscripción</h2>
+          <span class="muted">{{ carreraElegida()?.nombre }}</span>
+        </div>
+
+        <div class="tabla-wrap">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th></th>
+                <th>DNI</th>
+                <th>Nombre y apellido</th>
+                <th>Grupo y RH</th>
+                <th>Teléfono</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of [{ rol: 'Piloto', persona: p.tripulacion.piloto }, { rol: 'Navegante', persona: p.tripulacion.navegante }]; track fila.rol) {
+                <tr>
+                  <th scope="row">{{ fila.rol }}</th>
+                  <td>{{ fila.persona.dni }}</td>
+                  <td>{{ nombreCompleto(fila.persona) }}</td>
+                  <td><span class="grupo">{{ grupoSanguineo(fila.persona) }}</span></td>
+                  <td>{{ fila.persona.telefono }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="vehiculo">
+          <div><span class="etiqueta">Categoría</span>{{ categoriaNombre() }}</div>
+          <div><span class="etiqueta">Marca</span>{{ p.vehiculo.marca }}</div>
+          <div><span class="etiqueta">Modelo</span>{{ p.vehiculo.modelo }}</div>
+          <div><span class="etiqueta">Patente</span>{{ formatearPatente(p.vehiculo.patente) }}</div>
+        </div>
+      </section>
+
+      <form class="card panel" [formGroup]="verificacion" (ngSubmit)="confirmar()" novalidate>
+        <!-- Paso 5: verificar documentación (5a) -->
+        <h2>Verificación de la documentación</h2>
+        <p class="muted">Ingresá el DNI de cada documento presentado para controlarlo contra la preinscripción.</p>
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-label">DNI del piloto (documento)<span class="req">*</span></span>
+            <input class="input" [class.is-invalid]="invalido(verificacion.controls.dniPiloto) || noCoincide('dniPiloto')"
+                   formControlName="dniPiloto" inputmode="numeric" maxlength="10" />
+            @if (invalido(verificacion.controls.dniPiloto)) {
+              <span class="field-error">El DNI tiene que tener 7 u 8 números</span>
+            } @else if (noCoincide('dniPiloto')) {
+              <span class="field-error">{{ mensajeNoCoincide }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="field-label">DNI del navegante (documento)<span class="req">*</span></span>
+            <input class="input" [class.is-invalid]="invalido(verificacion.controls.dniNavegante) || noCoincide('dniNavegante')"
+                   formControlName="dniNavegante" inputmode="numeric" maxlength="10" />
+            @if (invalido(verificacion.controls.dniNavegante)) {
+              <span class="field-error">El DNI tiene que tener 7 u 8 números</span>
+            } @else if (noCoincide('dniNavegante')) {
+              <span class="field-error">{{ mensajeNoCoincide }}</span>
+            }
+          </label>
+        </div>
+
+        <label class="check">
+          <input type="checkbox" formControlName="fichaTecnica" />
+          <span>La ficha de verificación técnica fue presentada, está firmada por los inspectores técnicos y aprobada.</span>
+        </label>
+        @if (!verificacion.controls.fichaTecnica.value) {
+          <!-- 5b -->
+          <div class="aviso advertencia">
+            Informale a la tripulación que la inscripción quedará en estado "Pendiente de ficha técnica" hasta que se
+            regularice.
+          </div>
+        }
+
+        <!-- Paso 6: pago (6a) -->
+        <h2 class="separado">Pago y número de competidor</h2>
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-label">Importe abonado</span>
+            <span class="con-prefijo">
+              <span class="prefijo">$</span>
+              <input class="input" [class.is-invalid]="invalido(verificacion.controls.importe)" type="number"
+                     min="0" step="0.01" formControlName="importe" placeholder="0,00" />
+            </span>
+            @if (invalido(verificacion.controls.importe)) {
+              <span class="field-error">El importe no puede ser negativo</span>
+            }
+          </label>
+          <label class="field">
+            <span class="field-label">Número de competidor<span class="req">*</span></span>
+            <input class="input" [class.is-invalid]="invalido(verificacion.controls.numeroCompetidor)" type="number"
+                   min="1" step="1" formControlName="numeroCompetidor" />
+            @if (invalido(verificacion.controls.numeroCompetidor)) {
+              <span class="field-error">Ingresá un número entero mayor a 0</span>
+            } @else {
+              <span class="ayuda">El sistema propone el próximo número libre.</span>
+            }
+          </label>
+        </div>
+        @if (verificacion.controls.fichaTecnica.value && !(verificacion.controls.importe.value! > 0)) {
+          <div class="aviso advertencia">
+            El pago no fue registrado o el importe es insuficiente: informale a la tripulación que la inscripción
+            quedará en estado "Pendiente de pago" hasta que se regularice.
+          </div>
+        }
+
+        <!-- Paso 7: confirmar -->
+        <div class="confirmar">
+          <span class="muted">
+            Estado de la inscripción:
+            <span class="estado-chip" [class]="estadoResultante()">{{ etiquetaEstado[estadoResultante()] }}</span>
+          </span>
+          <div class="acciones">
+            <button class="btn btn-subtle" type="button" (click)="volverABuscar()">Volver</button>
+            <button class="btn btn-primary" type="submit" [disabled]="cargando()">
+              {{ cargando() ? 'Registrando…' : 'Confirmar inscripción' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    }
+  }
+
+  <!-- ===== Pasos 8 a 12: número, credenciales y carnet ===== -->
+  @case ('listo') {
+    @if (inscripcion(); as i) {
+      <div class="message-bar success no-imprimir" role="status">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.5 14.5-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z" />
+        </svg>
+        La inscripción se registró correctamente con el número {{ i.numeroCompetidor }} y estado
+        "{{ etiquetaEstado[i.estado] }}".
+      </div>
+
+      <div class="imprimible entrega">
+        @if (carreraElegida(); as c) {
+          <app-carnet [inscripcion]="i" [carrera]="c" [categoria]="categoriaNombre()" />
+        }
+
+        <!-- Paso 9: credenciales de acceso a la app -->
+        <section class="credenciales">
+          <h2>Credenciales de acceso a la aplicación</h2>
+          <div class="cred-fila"><span class="etiqueta">Usuario (DNI del piloto)</span><code>{{ i.usuarioApp }}</code></div>
+          <div class="cred-fila">
+            <span class="etiqueta">Contraseña</span>
+            @if (i.passwordTemporal) {
+              <code>{{ i.passwordTemporal }}</code>
+            } @else {
+              <span>La misma que ya usa: el piloto ya tenía usuario de otra competencia.</span>
+            }
+          </div>
+          @if (i.passwordTemporal) {
+            <p class="nota no-imprimir">Esta contraseña se muestra una sola vez: imprimila o anotala para entregarla.</p>
+          }
+        </section>
+      </div>
+
+      <div class="acciones no-imprimir">
+        <a class="btn btn-subtle" routerLink="/admin/inscripciones" [queryParams]="{ carrera: i.carreraId }">Ver inscripciones</a>
+        <button class="btn btn-subtle" type="button" (click)="nuevaInscripcion()">Nueva inscripción</button>
+        <button class="btn btn-primary" type="button" (click)="imprimir()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"
+               aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" /></svg>
+          Imprimir carnet
+        </button>
+      </div>
+    }
+  }
+}

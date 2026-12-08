@@ -1,0 +1,259 @@
+<div class="page-header">
+  <h1>Carreras</h1>
+  <p class="muted">Calendario de carreras de cada campeonato.</p>
+</div>
+
+<!-- Las cuatro opciones del caso de uso -->
+<nav class="tabs" aria-label="Opciones de carreras">
+  @for (o of opciones; track o.op) {
+    <a class="tab" [routerLink]="o.ruta" [class.active]="o.op === operacion()"
+       [attr.aria-current]="o.op === operacion() ? 'page' : null">{{ o.texto }}</a>
+  }
+</nav>
+
+@if (errorCarga()) {
+  <div class="message-bar" role="alert">
+    <ng-container *ngTemplateOutlet="iconoError" />
+    No se pudieron cargar los datos. Probá recargar la página.
+  </div>
+} @else if (campeonatos() === null) {
+  <p class="muted">Cargando…</p>
+} @else if (campeonatos()!.length === 0) {
+  <!-- Consulta 2.a / precondición del CU -->
+  <div class="aviso" role="status">{{ mensajes.sinCampeonatos }}</div>
+} @else {
+  @if (exito()) {
+    <div class="message-bar success" role="status">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.5 14.5-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z" />
+      </svg>
+      {{ exito() }}
+    </div>
+  }
+  @if (error()) {
+    <div class="message-bar" role="alert">
+      <ng-container *ngTemplateOutlet="iconoError" />
+      {{ error() }}
+    </div>
+  }
+
+  <!-- Selección de Campeonato y Carrera (consulta, modificación y baja) -->
+  @if (operacion() !== 'alta') {
+    <section class="card panel">
+      <div class="grid-2">
+        <label class="field">
+          <span class="field-label">Campeonato</span>
+          <select class="input" (change)="elegirCampeonato($any($event.target).value)">
+            <option value="" [selected]="campeonatoId() === null">Seleccioná un campeonato</option>
+            @for (c of campeonatos(); track c.id) {
+              <option [value]="c.id" [selected]="c.id === campeonatoId()">{{ c.nombre }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Carrera</span>
+          <select class="input" (change)="elegirCarrera($any($event.target).value)"
+                  [disabled]="!carrerasDelCampeonato()?.length">
+            <option value="" [selected]="carreraId() === null">Seleccioná una carrera</option>
+            @for (c of carrerasDelCampeonato() ?? []; track c.id) {
+              <option [value]="c.id" [selected]="c.id === carreraId()">
+                {{ c.nombre }}{{ c.estado === 'INACTIVO' ? ' (Inactiva)' : '' }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+
+      @if (carrerasDelCampeonato()?.length === 0) {
+        <!-- Consulta 3.a -->
+        <div class="aviso" role="status">{{ mensajes.sinCarreras }}</div>
+      }
+    </section>
+  }
+
+  @switch (operacion()) {
+    @case ('consulta') {
+      @if (carrera(); as c) {
+        <ng-container *ngTemplateOutlet="detalle; context: { $implicit: c }" />
+      }
+    }
+
+    @case ('alta') {
+      <ng-container *ngTemplateOutlet="formulario" />
+    }
+
+    @case ('modificacion') {
+      @if (carrera()) {
+        @if (bloqueo(); as mensaje) {
+          <div class="message-bar" role="alert">
+            <ng-container *ngTemplateOutlet="iconoError" />
+            {{ mensaje }}
+          </div>
+        } @else {
+          <ng-container *ngTemplateOutlet="formulario" />
+        }
+      }
+    }
+
+    @case ('baja') {
+      @if (carrera(); as c) {
+        @if (bloqueo(); as mensaje) {
+          <div class="message-bar" role="alert">
+            <ng-container *ngTemplateOutlet="iconoError" />
+            {{ mensaje }}
+          </div>
+        }
+        <ng-container *ngTemplateOutlet="detalle; context: { $implicit: c }" />
+        @if (!bloqueo()) {
+          <div class="acciones">
+            <button class="btn btn-danger" type="button" [disabled]="guardando()" (click)="pedirBaja()">
+              {{ guardando() ? 'Dando de baja…' : 'Dar de baja' }}
+            </button>
+          </div>
+        }
+      }
+    }
+  }
+}
+
+<!-- Datos de la carrera (Consulta paso 4) -->
+<ng-template #detalle let-c>
+  <section class="card datos">
+    <div class="datos-fila">
+      <span class="datos-label">Campeonato</span>
+      <span>{{ c.campeonato }}</span>
+    </div>
+    <div class="datos-fila">
+      <span class="datos-label">Nombre</span>
+      <span>{{ c.nombre }}</span>
+    </div>
+    <div class="datos-fila">
+      <span class="datos-label">Localidad</span>
+      <span>{{ c.localidad }}, {{ c.provincia }}</span>
+    </div>
+    <div class="datos-fila">
+      <span class="datos-label">Fecha de Inicio</span>
+      <span>{{ c.fechaInicio | date: 'dd/MM/yyyy' }}</span>
+    </div>
+    <div class="datos-fila">
+      <span class="datos-label">Fecha de Fin</span>
+      <span>{{ c.fechaFin | date: 'dd/MM/yyyy' }}</span>
+    </div>
+    <div class="datos-fila">
+      <span class="datos-label">Fecha de Alta</span>
+      <span>{{ c.fechaAlta | date: 'dd/MM/yyyy HH:mm' }}</span>
+    </div>
+    <div class="datos-fila">
+      <span class="datos-label">Estado</span>
+      <span><span class="estado" [class.inactivo]="c.estado === 'INACTIVO'">{{ estado(c) }}</span></span>
+    </div>
+  </section>
+</ng-template>
+
+<!-- Formulario de Alta y Modificación -->
+<ng-template #formulario>
+  <form class="card panel" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <label class="field">
+      <span class="field-label">Nombre<span class="req">*</span></span>
+      <input class="input" [class.is-invalid]="invalido('nombre')" type="text" formControlName="nombre"
+             maxlength="100" />
+      @if (invalido('nombre')) {
+        <span class="field-error">{{ mensajes.nombre }}</span>
+      }
+    </label>
+
+    <div class="grid-2">
+      <label class="field">
+        <span class="field-label">Fecha de Inicio<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido('fechaInicio')" type="date" formControlName="fechaInicio" />
+        @if (invalido('fechaInicio')) {
+          <span class="field-error">{{ mensajes.fechaInicio }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field-label">Fecha de Fin<span class="req">*</span></span>
+        <input class="input" [class.is-invalid]="invalido('fechaFin') || fechaFinAnterior()" type="date"
+               formControlName="fechaFin" />
+        @if (invalido('fechaFin')) {
+          <span class="field-error">{{ mensajes.fechaFin }}</span>
+        } @else if (fechaFinAnterior()) {
+          <span class="field-error">{{ mensajes.fechaFinAnterior }}</span>
+        }
+      </label>
+    </div>
+
+    <div class="grid-2">
+      <label class="field">
+        <span class="field-label">Campeonato<span class="req">*</span></span>
+        <select class="input" [class.is-invalid]="invalido('campeonatoId')" formControlName="campeonatoId">
+          <option [ngValue]="null" disabled>Seleccioná un campeonato</option>
+          @for (c of campeonatos(); track c.id) {
+            <option [ngValue]="c.id">{{ c.nombre }}</option>
+          }
+        </select>
+        @if (invalido('campeonatoId')) {
+          <span class="field-error">{{ mensajes.campeonato }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field-label">Localidad<span class="req">*</span></span>
+        <select class="input" [class.is-invalid]="invalido('localidadId')" formControlName="localidadId">
+          <option [ngValue]="null" disabled>Seleccioná una localidad</option>
+          @for (l of localidades(); track l.id) {
+            <option [ngValue]="l.id">{{ l.nombre }} ({{ l.provincia }})</option>
+          }
+        </select>
+        @if (invalido('localidadId')) {
+          <span class="field-error">{{ mensajes.localidad }}</span>
+        }
+      </label>
+    </div>
+
+    <div class="acciones">
+      @if (operacion() === 'modificacion') {
+        <button class="btn btn-subtle" type="button" [disabled]="guardando() || form.pristine"
+                (click)="descartarCambios()">Descartar cambios</button>
+      }
+      <button class="btn btn-primary" type="submit" [disabled]="guardando()">
+        @if (guardando()) {
+          Guardando…
+        } @else {
+          {{ operacion() === 'alta' ? 'Registrar carrera' : 'Guardar cambios' }}
+        }
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+<!-- Carteles de confirmación (Modificación 5.e y Baja paso 5) -->
+@if (dialogo(); as tipo) {
+  <div class="overlay" (click)="cerrarDialogo()">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogo-titulo"
+         (click)="$event.stopPropagation()">
+      @if (tipo === 'confirmar-modificacion') {
+        <h2 id="dialogo-titulo">Modificación de Carrera</h2>
+        <p>{{ mensajes.advertenciaInscriptas }}</p>
+        <div class="acciones">
+          <button class="btn btn-subtle" type="button" (click)="cerrarDialogo()">Cancelar</button>
+          <button class="btn btn-primary" type="button" (click)="confirmarDialogo()">Continuar</button>
+        </div>
+      } @else {
+        <h2 id="dialogo-titulo">Baja de Carrera</h2>
+        <p>¿Confirma la baja de la Carrera "{{ carrera()?.nombre }}"? La Carrera va a quedar Inactiva.</p>
+        <div class="acciones">
+          <button class="btn btn-subtle" type="button" (click)="cerrarDialogo()">Cancelar</button>
+          <button class="btn btn-danger" type="button" (click)="confirmarDialogo()">Dar de baja</button>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<ng-template #iconoError>
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z" />
+  </svg>
+</ng-template>

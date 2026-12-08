@@ -14,6 +14,7 @@ import com.rally.backend.repository.UsuarioRepository;
 
 /**
  * Al arrancar, crea el usuario administrador si todavía no existe.
+ * Si ya existía de antes pero sin DNI, se lo completa (el login web es por DNI).
  */
 @Component
 public class AdminInicial implements ApplicationRunner {
@@ -25,27 +26,38 @@ public class AdminInicial implements ApplicationRunner {
     private final String email;
     private final String password;
     private final String nombre;
+    private final String dni;
 
     public AdminInicial(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
                         @Value("${app.admin.email}") String email,
                         @Value("${app.admin.password}") String password,
-                        @Value("${app.admin.nombre}") String nombre) {
+                        @Value("${app.admin.nombre}") String nombre,
+                        @Value("${app.admin.dni}") String dni) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.email = email.toLowerCase();
         this.password = password;
         this.nombre = nombre;
+        this.dni = dni.trim();
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
+        var existente = usuarioRepository.findByEmailIgnoreCase(email);
+        if (existente.isPresent()) {
+            Usuario admin = existente.get();
+            if (admin.getDni() == null && !usuarioRepository.existsByDni(dni)) {
+                admin.setDni(dni);
+                usuarioRepository.save(admin);
+                log.info("DNI {} asignado al administrador {}", dni, email);
+            }
             return;
         }
 
         Usuario admin = new Usuario();
         admin.setNombre(nombre);
         admin.setEmail(email);
+        admin.setDni(dni);
         admin.setPassword(passwordEncoder.encode(password));
         admin.setRol(Rol.ADMIN);
         admin.setActivo(true);
