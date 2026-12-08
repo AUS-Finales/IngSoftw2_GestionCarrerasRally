@@ -18,5 +18,7 @@ public record InscripcionResponse(
     EstadoInscripcion estado,
     Boolean fichaTecnicaPresentada,
     Boolean carnetQrGenerado,
-    LocalDateTime fechaInscripcion
+    LocalDateTime fechaInscripcion,
+    String usuarioApp,
+    String passwordTemporal
 ) {}

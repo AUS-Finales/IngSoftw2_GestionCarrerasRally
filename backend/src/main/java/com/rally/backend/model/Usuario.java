@@ -29,8 +29,13 @@ public class Usuario {
     @Column(nullable = false)
     private String nombre;
 
-    @Column(nullable = false, unique = true)
+    /** Login por email (administradores). Opcional: no aplica a tripulaciones. */
+    @Column(unique = true)
     private String email;
+
+    /** Login por DNI (tripulaciones). Opcional: no aplica a administradores. */
+    @Column(unique = true, length = 8)
+    private String dni;
 
     /** Hash BCrypt, nunca la contraseña en texto plano. */
     @Column(nullable = false)
