@@ -105,40 +105,58 @@
       <section class="card panel">
         <div class="panel-head">
           <h2>Datos de la preinscripción</h2>
-          <span class="muted">{{ carreraElegida()?.nombre }}</span>
+          <div class="panel-head-acciones">
+            <span class="muted">{{ carreraElegida()?.nombre }}</span>
+            @if (!editandoPre()) {
+              <button class="btn btn-subtle" type="button" (click)="editandoPre.set(true)">
+                Corregir datos
+              </button>
+            }
+          </div>
         </div>
 
-        <div class="tabla-wrap">
-          <table class="tabla">
-            <thead>
-              <tr>
-                <th></th>
-                <th>DNI</th>
-                <th>Nombre y apellido</th>
-                <th>Grupo y RH</th>
-                <th>Teléfono</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (fila of [{ rol: 'Piloto', persona: p.tripulacion.piloto }, { rol: 'Navegante', persona: p.tripulacion.navegante }]; track fila.rol) {
+        @if (editandoPre()) {
+          <app-preinscripcion-form
+            [carreraFija]="p.carreraId"
+            [patenteInicial]="p.vehiculo.patente"
+            [preinscripcionExistente]="p"
+            textoBoton="Guardar corrección"
+            [conCancelar]="true"
+            (cancelar)="editandoPre.set(false)"
+            (registrada)="preinscripcionCorregida($event)" />
+        } @else {
+          <div class="tabla-wrap">
+            <table class="tabla">
+              <thead>
                 <tr>
-                  <th scope="row">{{ fila.rol }}</th>
-                  <td>{{ fila.persona.dni }}</td>
-                  <td>{{ nombreCompleto(fila.persona) }}</td>
-                  <td><span class="grupo">{{ grupoSanguineo(fila.persona) }}</span></td>
-                  <td>{{ fila.persona.telefono }}</td>
+                  <th></th>
+                  <th>DNI</th>
+                  <th>Nombre y apellido</th>
+                  <th>Grupo y RH</th>
+                  <th>Teléfono</th>
                 </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                @for (fila of [{ rol: 'Piloto', persona: p.tripulacion.piloto }, { rol: 'Navegante', persona: p.tripulacion.navegante }]; track fila.rol) {
+                  <tr>
+                    <th scope="row">{{ fila.rol }}</th>
+                    <td>{{ fila.persona.dni }}</td>
+                    <td>{{ nombreCompleto(fila.persona) }}</td>
+                    <td><span class="grupo">{{ grupoSanguineo(fila.persona) }}</span></td>
+                    <td>{{ fila.persona.telefono }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
 
-        <div class="vehiculo">
-          <div><span class="etiqueta">Categoría</span>{{ categoriaNombre() }}</div>
-          <div><span class="etiqueta">Marca</span>{{ p.vehiculo.marca }}</div>
-          <div><span class="etiqueta">Modelo</span>{{ p.vehiculo.modelo }}</div>
-          <div><span class="etiqueta">Patente</span>{{ formatearPatente(p.vehiculo.patente) }}</div>
-        </div>
+          <div class="vehiculo">
+            <div><span class="etiqueta">Categoría</span>{{ categoriaNombre() }}</div>
+            <div><span class="etiqueta">Marca</span>{{ p.vehiculo.marca }}</div>
+            <div><span class="etiqueta">Modelo</span>{{ p.vehiculo.modelo }}</div>
+            <div><span class="etiqueta">Patente</span>{{ formatearPatente(p.vehiculo.patente) }}</div>
+          </div>
+        }
       </section>
 
       <form class="card panel" [formGroup]="verificacion" (ngSubmit)="confirmar()" novalidate>

@@ -10,7 +10,7 @@ import {
 } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 
-import { Categoria, FactorRH, Preinscripcion, TipoSanguineo } from '../../core/models/inscripcion.model';
+import { Categoria, FactorRH, Preinscripcion, PreinscripcionRequest, TipoSanguineo } from '../../core/models/inscripcion.model';
 import { CarreraPublica } from '../../core/models/portal.model';
 import { InscripcionesService } from '../../core/services/inscripciones.service';
 import { dniValido, limpiarDni, normalizarPatente, patenteValida } from '../inscripcion-utils';
@@ -42,6 +42,8 @@ export class PreinscripcionForm implements OnInit {
   /** Si viene, la carrera ya está elegida y no se muestra el desplegable. */
   readonly carreraFija = input<number | null>(null);
   readonly patenteInicial = input('');
+  /** Si viene, el formulario funciona en modo edición (PUT en vez de POST). */
+  readonly preinscripcionExistente = input<Preinscripcion | null>(null);
   readonly textoBoton = input('Enviar preinscripción');
 
   readonly registrada = output<Preinscripcion>();
@@ -77,14 +79,48 @@ export class PreinscripcionForm implements OnInit {
 
   ngOnInit(): void {
     const carrera = this.carreraFija();
-    if (carrera !== null) {
-      this.form.controls.carreraId.setValue(carrera);
+    const preExistente = this.preinscripcionExistente();
+
+    if (preExistente) {
+      // Modo edición: precargar todo y bloquear la carrera (no se puede cambiar)
+      this.form.patchValue({
+        carreraId: preExistente.carreraId,
+        categoriaId: preExistente.categoriaId,
+        vehiculo: {
+          patente: preExistente.vehiculo.patente,
+          marca: preExistente.vehiculo.marca,
+          modelo: preExistente.vehiculo.modelo,
+        },
+        piloto: {
+          dni: preExistente.tripulacion.piloto.dni,
+          nombre: preExistente.tripulacion.piloto.nombre,
+          apellido: preExistente.tripulacion.piloto.apellido,
+          tipoSanguineo: preExistente.tripulacion.piloto.tipoSanguineo,
+          factorRH: preExistente.tripulacion.piloto.factorRH,
+          telefono: preExistente.tripulacion.piloto.telefono,
+        },
+        navegante: {
+          dni: preExistente.tripulacion.navegante.dni,
+          nombre: preExistente.tripulacion.navegante.nombre,
+          apellido: preExistente.tripulacion.navegante.apellido,
+          tipoSanguineo: preExistente.tripulacion.navegante.tipoSanguineo,
+          factorRH: preExistente.tripulacion.navegante.factorRH,
+          telefono: preExistente.tripulacion.navegante.telefono,
+        },
+      });
+      this.form.controls.carreraId.disable();
     } else {
-      this.api.carrerasHabilitadas().subscribe((c) => this.carreras.set(c));
+      // Modo creación (flujo existente)
+      if (carrera !== null) {
+        this.form.controls.carreraId.setValue(carrera);
+      } else {
+        this.api.carrerasHabilitadas().subscribe((c) => this.carreras.set(c));
+      }
+      if (this.patenteInicial()) {
+        this.form.controls.vehiculo.controls.patente.setValue(normalizarPatente(this.patenteInicial()));
+      }
     }
-    if (this.patenteInicial()) {
-      this.form.controls.vehiculo.controls.patente.setValue(normalizarPatente(this.patenteInicial()));
-    }
+
     this.api.categorias().subscribe((c) => this.categorias.set(c));
   }
 
@@ -124,7 +160,7 @@ export class PreinscripcionForm implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    const v = this.form.getRawValue();
+    const v = this.form.getRawValue(); // getRawValue incluye el carreraId aunque esté disabled
     const persona = (p: typeof v.piloto) => ({
       dni: limpiarDni(p.dni),
       nombre: p.nombre.trim(),
@@ -134,27 +170,32 @@ export class PreinscripcionForm implements OnInit {
       telefono: p.telefono.trim(),
     });
 
+    const request: PreinscripcionRequest = {
+      carreraId: v.carreraId!,
+      categoriaId: v.categoriaId!,
+      vehiculo: {
+        patente: normalizarPatente(v.vehiculo.patente),
+        marca: v.vehiculo.marca.trim(),
+        modelo: v.vehiculo.modelo.trim(),
+      },
+      tripulacion: { piloto: persona(v.piloto), navegante: persona(v.navegante) },
+    };
+
     this.enviando.set(true);
-    this.api
-      .crearPreinscripcion({
-        carreraId: v.carreraId!,
-        categoriaId: v.categoriaId!,
-        vehiculo: {
-          patente: normalizarPatente(v.vehiculo.patente),
-          marca: v.vehiculo.marca.trim(),
-          modelo: v.vehiculo.modelo.trim(),
-        },
-        tripulacion: { piloto: persona(v.piloto), navegante: persona(v.navegante) },
-      })
-      .subscribe({
-        next: (pre) => {
-          this.enviando.set(false);
-          this.registrada.emit(pre);
-        },
-        error: (e: HttpErrorResponse) => {
-          this.enviando.set(false);
-          this.error.set(e.error?.error ?? 'No se pudo registrar la preinscripción. Intentá de nuevo.');
-        },
-      });
+    const preExistente = this.preinscripcionExistente();
+    const llamada = preExistente
+      ? this.api.actualizarPreinscripcion(preExistente.id, request)
+      : this.api.crearPreinscripcion(request);
+
+    llamada.subscribe({
+      next: (pre) => {
+        this.enviando.set(false);
+        this.registrada.emit(pre);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.enviando.set(false);
+        this.error.set(e.error?.error ?? 'No se pudo guardar la preinscripción. Intentá de nuevo.');
+      },
+    });
   }
 }

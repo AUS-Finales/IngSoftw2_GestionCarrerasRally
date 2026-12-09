@@ -61,6 +61,7 @@ export class NuevaInscripcion implements OnInit {
   protected readonly grupoSanguineo = grupoSanguineo;
   protected readonly formatearPatente = formatearPatente;
   protected readonly mensajeNoCoincide = NO_COINCIDE;
+  protected readonly editandoPre = signal(false);
 
   protected readonly PRECIO_INSCRIPCION = 300000; //HARDCODEADO 
 
@@ -188,6 +189,7 @@ export class NuevaInscripcion implements OnInit {
 
   protected volverABuscar(): void {
     this.limpiar();
+    this.editandoPre.set(false);
     this.pre.set(null);
     this.paso.set('buscar');
   }
@@ -196,6 +198,7 @@ export class NuevaInscripcion implements OnInit {
 
   private irAVerificar(pre: Preinscripcion): void {
     this.limpiar();
+    this.editandoPre.set(false)
     this.pre.set(pre);
     this.verificacion.reset({ dniPiloto: '', dniNavegante: '', fichaTecnica: false, importe: null, numeroCompetidor: null });
     this.paso.set('verificar');
@@ -219,6 +222,12 @@ export class NuevaInscripcion implements OnInit {
     }
     const persona: Persona = campo === 'dniPiloto' ? pre.tripulacion.piloto : pre.tripulacion.navegante;
     return limpiarDni(control.value) !== persona.dni;
+  }
+
+  /** El admin corrige los datos de la preinscripción y vuelve al paso 'verificar'. */
+  protected preinscripcionCorregida(pre: Preinscripcion): void {
+    this.pre.set(pre);
+    this.editandoPre.set(false);
   }
 
   protected confirmar(): void {

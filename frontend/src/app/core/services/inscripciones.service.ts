@@ -41,6 +41,10 @@ export class InscripcionesService {
     return this.http.post<Preinscripcion>('/api/preinscripciones', datos);
   }
 
+  actualizarPreinscripcion(id: number, datos: PreinscripcionRequest): Observable<Preinscripcion> {
+    return this.http.put<Preinscripcion>(`/api/preinscripciones/${id}`, datos);
+  }
+
   // ---------- Inscripción ----------
 
   inscribir(datos: InscripcionRequest): Observable<Inscripcion> {

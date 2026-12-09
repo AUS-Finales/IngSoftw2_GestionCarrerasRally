@@ -31,6 +31,11 @@ public class PreinscripcionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(preinscripcionService.crear(request));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<PreinscripcionResponse> actualizar(@PathVariable Long id, @Valid @RequestBody PreinscripcionRequest request) {
+        return ResponseEntity.ok(preinscripcionService.actualizar(id, request));
+    }
+
     @GetMapping
     public ResponseEntity<List<PreinscripcionResponse>> listar(@RequestParam Long carreraId) {
         return ResponseEntity.ok(preinscripcionService.listarPorCarrera(carreraId));

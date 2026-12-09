@@ -289,3 +289,10 @@
     margin-top: 0;
   }
 }
+
+.panel-head-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

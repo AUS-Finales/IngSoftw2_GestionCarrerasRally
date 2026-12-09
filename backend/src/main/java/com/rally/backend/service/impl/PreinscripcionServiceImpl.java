@@ -93,6 +93,41 @@ public class PreinscripcionServiceImpl implements PreinscripcionService {
     }
 
     @Override
+    @Transactional
+    public PreinscripcionResponse actualizar(Long id, PreinscripcionRequest request) {
+        Preinscripcion pre = preinscripcionRepository.findById(id)
+            .orElseThrow(() -> ApiException.noEncontrado("Preinscripción"));
+
+        Categoria categoria = categoriaRepository.findById(request.categoriaId())
+            .orElseThrow(() -> ApiException.noEncontrado("Categoría"));
+
+        Persona piloto = upsertPersona(request.tripulacion().piloto());
+        Persona navegante = upsertPersona(request.tripulacion().navegante());
+        Vehiculo vehiculo = upsertVehiculo(request.vehiculo());
+        Tripulacion tripulacion = upsertTripulacion(piloto, navegante);
+
+        Long carreraId = pre.getCarrera().getId();
+
+        // Solo validar conflicto si la tripulación/vehículo cambió respecto del actual
+        if (!pre.getTripulacion().getId().equals(tripulacion.getId())
+            && preinscripcionRepository.existsByCarreraIdAndTripulacionId(carreraId, tripulacion.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                "La tripulación ya está preinscripta en esta carrera");
+        }
+        if (!pre.getVehiculo().getId().equals(vehiculo.getId())
+            && preinscripcionRepository.existsByCarreraIdAndVehiculoId(carreraId, vehiculo.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                "El vehículo ya está preinscripto en esta carrera");
+        }
+
+        pre.setCategoria(categoria);
+        pre.setTripulacion(tripulacion);
+        pre.setVehiculo(vehiculo);
+
+        return toResponse(preinscripcionRepository.save(pre));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<PreinscripcionResponse> listarPorCarrera(Long carreraId) {
         return preinscripcionRepository.findByCarreraId(carreraId)
