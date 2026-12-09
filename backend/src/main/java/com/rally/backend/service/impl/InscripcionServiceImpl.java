@@ -32,6 +32,7 @@ public class InscripcionServiceImpl implements InscripcionService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
 
+    
     public InscripcionServiceImpl(
             InscripcionRepository inscripcionRepository,
             PreinscripcionRepository preinscripcionRepository,
@@ -83,11 +84,10 @@ public class InscripcionServiceImpl implements InscripcionService {
         Credenciales cred = obtenerOCrearUsuario(pre.getTripulacion().getPiloto());
 
         // Estado inicial según lo que traiga el request
-        EstadoInscripcion estado = calcularEstado(
-            request.fichaTecnicaPresentada(),
-            request.importePago(),
-            true // asumimos que el carnet con QR se generará correctamente
-        );
+        boolean carnetOk = request.carnetQrGenerado() != null ? request.carnetQrGenerado() : true;
+        EstadoInscripcion estado = request.estadoInicial() != null
+                ? request.estadoInicial()
+                : calcularEstado(request.fichaTecnicaPresentada(), request.importePago(), carnetOk);
 
         Inscripcion inscripcion = Inscripcion.builder()
             .carrera(carrera)
@@ -98,7 +98,7 @@ public class InscripcionServiceImpl implements InscripcionService {
             .importePago(request.importePago() != null ? request.importePago() : BigDecimal.ZERO)
             .estado(estado)
             .fichaTecnicaPresentada(request.fichaTecnicaPresentada())
-            .carnetQrGenerado(true)
+            .carnetQrGenerado(carnetOk)
             .usuarioApp(cred.usuario())
             .build();
 
@@ -182,13 +182,11 @@ public class InscripcionServiceImpl implements InscripcionService {
     public InscripcionResponse regenerarCarnet(Long id) {
         Inscripcion i = buscarInscripcion(id);
 
-        // TODO: cuando exista QrService real, intentar generar y capturar errores.
-        // Por ahora simulamos que la regeneración fue exitosa.
         i.setCarnetQrGenerado(true);
         i.setEstado(calcularEstado(
             i.getFichaTecnicaPresentada(),
             i.getImportePago(),
-            i.getCarnetQrGenerado()
+            true
         ));
 
         return toResponse(inscripcionRepository.save(i), null);
@@ -218,13 +216,17 @@ public class InscripcionServiceImpl implements InscripcionService {
             .orElseThrow(() -> ApiException.noEncontrado("Inscripción"));
     }
 
+
+    //PRECIO HARDCODEADO, PORQUE PRECIO ES UNA VARIABLE QUE SE DEFINE EN CASO DE USO: ABM CAMPEONATO
+    private static final BigDecimal PRECIO_INSCRIPCION = new BigDecimal("300000");
+
     private EstadoInscripcion calcularEstado(boolean fichaPresentada,
                                              BigDecimal importePago,
                                              boolean qrGenerado) {
         if (!fichaPresentada) {
             return EstadoInscripcion.PENDIENTE_FICHA_TECNICA;
         }
-        if (importePago == null || importePago.compareTo(BigDecimal.ZERO) <= 0) {
+        if (importePago == null || importePago.compareTo(PRECIO_INSCRIPCION) < 0) {
             return EstadoInscripcion.PENDIENTE_PAGO;
         }
         if (!qrGenerado) {

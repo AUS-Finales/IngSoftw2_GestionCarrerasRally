@@ -39,6 +39,9 @@ export class Carnet {
   /** Imagen del QR, o null si no se pudo generar (UC1 10a: carnet básico sin QR). */
   protected readonly qr = computed(() => {
     const i = this.inscripcion();
+
+    if (!i.carnetQrGenerado) {return null;}
+
     const contenido = JSON.stringify({
       inscripcion: i.id,
       carrera: i.carreraId,
