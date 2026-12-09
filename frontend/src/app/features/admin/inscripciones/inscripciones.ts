@@ -57,6 +57,18 @@ export class Inscripciones implements OnInit {
 
   protected readonly carreraElegida = computed(() => this.carreras()?.find((c) => c.id === this.carreraId()) ?? null);
 
+  //PRECIO HARDCODEADO, YA QUE LA VARIABLE PERTENECE AL CASO DE USO: ABM DE CAMPEONATOS
+  protected readonly PRECIO_INSCRIPCION = 300000;
+
+  protected faltaPago(i: Inscripcion): boolean {
+    return i.estado !== 'ANULADA' && (i.importePago ?? 0) < this.PRECIO_INSCRIPCION;
+  }
+
+  protected faltante(d: Dialogo): number {
+    const pagado = this.importe.value ?? 0;
+    return Math.max(0, this.PRECIO_INSCRIPCION - pagado);
+  }
+
   protected readonly visibles = computed(() => {
     const filtro = this.filtroEstado();
     return (this.inscripciones() ?? [])
@@ -134,7 +146,7 @@ export class Inscripciones implements OnInit {
 
   protected pedirPago(i: Inscripcion): void {
     this.limpiar();
-    this.importe.reset(null);
+    this.importe.reset(i.importePago ?? 0);
     this.dialogo.set({ tipo: 'pago', inscripcion: i });
   }
 

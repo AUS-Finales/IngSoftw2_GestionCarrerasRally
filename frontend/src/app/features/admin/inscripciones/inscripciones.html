@@ -109,7 +109,7 @@
                       Registrar ficha técnica
                     </button>
                   }
-                  @if (!(i.importePago > 0)) {
+                  @if (faltaPago(i)) {
                     <button class="btn-mini" type="button" [disabled]="procesando() === i.id" (click)="pedirPago(i)">
                       Registrar pago
                     </button>
@@ -141,10 +141,16 @@
       @if (d.tipo === 'pago') {
         <h2 id="dialogo-titulo">Registrar pago</h2>
         <p>Inscripción N° {{ d.inscripcion.numeroCompetidor }} · {{ nombreCompleto(d.inscripcion.tripulacion.piloto) }}</p>
+        <p class="muted">
+          Pagado hasta ahora:
+          <strong>{{ (d.inscripcion.importePago ?? 0) | currency: 'ARS' : 'symbol-narrow' }}</strong>
+          de <strong>{{ PRECIO_INSCRIPCION | currency: 'ARS' : 'symbol-narrow' }}</strong>.
+          Faltan: <strong>{{ faltante(d) | currency: 'ARS' : 'symbol-narrow' }}</strong>.
+        </p>
         <label class="field">
-          <span class="field-label">Importe abonado<span class="req">*</span></span>
+          <span class="field-label">Importe total abonado<span class="req">*</span></span>
           <input class="input" type="number" min="0.01" step="0.01" [formControl]="importe"
-                 [class.is-invalid]="importe.invalid && importe.touched" (keydown.enter)="confirmarDialogo()" />
+                [class.is-invalid]="importe.invalid && importe.touched" (keydown.enter)="confirmarDialogo()" />
           @if (importe.invalid && importe.touched) {
             <span class="field-error">Ingresá un importe mayor a 0</span>
           }
@@ -152,19 +158,6 @@
         <div class="acciones">
           <button class="btn btn-subtle" type="button" (click)="cerrarDialogo()">Cancelar</button>
           <button class="btn btn-primary" type="button" (click)="confirmarDialogo()">Registrar pago</button>
-        </div>
-      } @else {
-        <h2 id="dialogo-titulo">Anular inscripción</h2>
-        <p>
-          ¿Confirma la anulación de la inscripción N° {{ d.inscripcion.numeroCompetidor }}
-          ({{ nombreCompleto(d.inscripcion.tripulacion.piloto) }})?
-          @if (d.inscripcion.importePago > 0) {
-            Después vas a tener que gestionar la devolución del importe abonado.
-          }
-        </p>
-        <div class="acciones">
-          <button class="btn btn-subtle" type="button" (click)="cerrarDialogo()">Cancelar</button>
-          <button class="btn btn-danger" type="button" (click)="confirmarDialogo()">Anular</button>
         </div>
       }
     </div>
