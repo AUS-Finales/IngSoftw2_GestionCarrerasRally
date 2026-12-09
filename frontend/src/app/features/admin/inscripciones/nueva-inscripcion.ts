@@ -62,6 +62,8 @@ export class NuevaInscripcion implements OnInit {
   protected readonly formatearPatente = formatearPatente;
   protected readonly mensajeNoCoincide = NO_COINCIDE;
 
+  protected readonly PRECIO_INSCRIPCION = 300000; //HARDCODEADO 
+
   // ---------- Paso 3: búsqueda por patente ----------
   protected readonly busqueda = this.fb.group({
     carreraId: [null as number | null, Validators.required],
@@ -92,7 +94,7 @@ export class NuevaInscripcion implements OnInit {
     if (!v.fichaTecnica) {
       return 'PENDIENTE_FICHA_TECNICA'; // 5b
     }
-    if (!v.importe || v.importe <= 0) {
+    if (!v.importe || v.importe <= this.PRECIO_INSCRIPCION) {
       return 'PENDIENTE_PAGO'; // 6a
     }
     return 'INSCRIPTA';
@@ -114,7 +116,7 @@ export class NuevaInscripcion implements OnInit {
   ngOnInit(): void {
     forkJoin([this.api.carrerasHabilitadas(), this.api.categorias()]).subscribe({
       next: ([carreras, categorias]) => {
-        this.carreras.set(carreras);
+        this.carreras.set(carreras.filter(c => c.estado === 'ACTIVO'));
         this.categorias.set(categorias);
         const inicial = Number(this.carrera());
         if (carreras.some((c) => c.id === inicial)) {

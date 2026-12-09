@@ -19,6 +19,11 @@ cd backend && ./mvnw spring-boot:run
 cd frontend && npm install && npm start
 ```
 
+## Cargar datos semilla
+
+```powershell
+cmd /c "docker exec -i rally-postgres psql -U postgres -d rally < backend\src\main\resources\data.sql"
+
 Backend: `http://localhost:8080` · Frontend: `http://localhost:4200`
 
 Crear `backend/.env` a partir de `backend/.env.example` antes de arrancar el backend.

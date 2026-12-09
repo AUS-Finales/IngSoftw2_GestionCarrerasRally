@@ -205,7 +205,7 @@
             }
           </label>
         </div>
-        @if (verificacion.controls.fichaTecnica.value && !(verificacion.controls.importe.value! > 0)) {
+        @if (verificacion.controls.fichaTecnica.value && (verificacion.controls.importe.value ?? 0) < PRECIO_INSCRIPCION) {
           <div class="aviso advertencia">
             El pago no fue registrado o el importe es insuficiente: informale a la tripulación que la inscripción
             quedará en estado "Pendiente de pago" hasta que se regularice.
